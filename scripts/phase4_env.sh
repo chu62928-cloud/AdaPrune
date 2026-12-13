@@ -1,0 +1,19 @@
+export ADAPRUNE_HOME="$(pwd -P)"
+test -f "$ADAPRUNE_HOME/scripts/phase4_counted.py" || return 1
+export TMPDIR="$ADAPRUNE_HOME/outputs/phase4/tmp"
+export TMP="$TMPDIR" TEMP="$TMPDIR" XDG_CACHE_HOME="$ADAPRUNE_HOME/outputs/phase4/cache"
+export HF_HOME="$XDG_CACHE_HOME/hf" VLLM_CACHE_ROOT="$XDG_CACHE_HOME/vllm" TORCH_HOME="$XDG_CACHE_HOME/torch"
+export TORCHINDUCTOR_CACHE_DIR="$XDG_CACHE_HOME/torchinductor" TRITON_CACHE_DIR="$XDG_CACHE_HOME/triton"
+export CUDA_CACHE_PATH="$XDG_CACHE_HOME/cuda" PIP_CACHE_DIR="$XDG_CACHE_HOME/pip" PYTHONDONTWRITEBYTECODE=1
+export PYTEST_ADDOPTS="-p no:cacheprovider"
+unset D M P
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME" "$CUDA_CACHE_PATH" "$HF_HOME" "$TORCH_HOME" "$TORCHINDUCTOR_CACHE_DIR" "$VLLM_CACHE_ROOT" "$TRITON_CACHE_DIR"
+for item in "$TMPDIR" "$XDG_CACHE_HOME" "$CUDA_CACHE_PATH" "$HF_HOME" "$TORCH_HOME" "$TORCHINDUCTOR_CACHE_DIR" "$VLLM_CACHE_ROOT" "$TRITON_CACHE_DIR"; do test "$(realpath "$item")" = "$item"; done
+export FLASHINFER_WORKSPACE_BASE="$XDG_CACHE_HOME/flashinfer"
+export TORCH_EXTENSIONS_DIR="$XDG_CACHE_HOME/torch_extensions" NUMBA_CACHE_DIR="$XDG_CACHE_HOME/numba"
+export CUDA_HOME="$ADAPRUNE_HOME/.venv/lib/python3.12/site-packages/nvidia/cu13"
+export PATH="$ADAPRUNE_HOME/.venv/bin:$CUDA_HOME/bin:$PATH"
+export VLLM_USE_FLASHINFER_SAMPLER=0
+export MAX_JOBS=3
+export VLLM_RPC_BASE_PATH="$TMPDIR"
+export MPLCONFIGDIR="$XDG_CACHE_HOME/matplotlib"

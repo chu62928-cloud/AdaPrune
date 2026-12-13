@@ -1,8 +1,50 @@
-# 动态剪枝 LLM 数学推理复现（AutoDL RTX 4080 SUPER 32GB）
+# AdaPrune · 大模型数学推理在线剪枝
 
-> 本仓库第一阶段实现：数据准备、vLLM Best-of-N 采样、AIME 整数答案评测、Top-K 近似熵、**离线** 32→16→8（或 8→4→2）前缀筛选回放。
->
-> **尚未实现**：在线提前终止请求、Python Sandbox、训练或 GRPO。离线回放所有轨迹已经完整生成，**绝对不能声称节省了 GPU 时间、KV Cache 或训练计算**。
+[正式评测与配对区间](docs/adaprune_q3_formal.md) · [六组结果](docs/adaprune_q3_formal_summary.csv) · [逐次记录](docs/adaprune_q3_formal_trials.csv)
+
+使用 vLLM 在单卡部署 Qwen3-8B，先并发生成 32 条短前缀，再按时序熵或随机选择保留路径。每路独立请求，支持实时取消与多数票早停。静态基线以多数票汇总。原海报的有状态代码执行与熵加权投票属于后续扩展。
+
+在 18 道 AIME 2024 留出题、3 轮种子上，时序熵与同名额随机剪枝均答对 18/54 题次。自适应方案相比分批静态 32 路少生成 60.14% 词元、耗时缩短至约 30.5%，答对 16/54 对 19/54。
+
+## 在线实验复跑
+
+以下步骤在独立的 Linux 数据盘项目目录执行。使用 Python 3.12、单张显卡、独占本机 8001 端口。原实验引擎缓存为 52,880 词元，程序会核对容量；其他设备复跑需在冻结前调整容量核验并单独标注。公开版合并了历史脚本，保留原排程、推理与复核逻辑。不要向已有的运行目录重复写入。
+
+1. 准备环境和题集。在项目根目录建立 .venv，把 [Qwen3-8B](https://modelscope.cn/models/Qwen/Qwen3-8B) 的 15 个文件放到 models/Qwen3-8B 下。运行以下命令校验权重并启动服务。
+
+```bash
+source scripts/phase4_env.sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-online.txt
+sha256sum -c docs/model.sha256
+python -m dp.prepare_data
+python -m pytest -q
+bash scripts/serve_qwen3_online.sh
+```
+
+2. 在另一终端进入同一目录，待服务就绪后依次执行。先核对题单、容量和开发验收，再冻结正式参数。通过标准为 7 组开发验收成功，静态批次无重叠，动态请求可取消，峰值缓存不超过 90%，无抢占、服务错误或未排空请求。
+
+```bash
+set -e
+source scripts/phase4_env.sh
+source .venv/bin/activate
+python -m scripts.phase4_schedule > outputs/phase4/formal_schedule.csv
+python -m scripts.phase4_preflight3072
+python -m scripts.phase4_gate3072
+python -m scripts.phase4_resume check
+python -m scripts.phase4_resume freeze
+python -m scripts.phase4_resume run
+python -m scripts.phase4_review
+python -m scripts.phase4_devcheck
+python -m scripts.phase4_tables3072
+python -m scripts.phase4_diagnosis
+```
+
+3. 确认 324 个组合逐一校验通过，再检查 outputs/phase4/delivery3072 中的 10 张表。中断后先检查待核验标记和已保存记录。已冻结的运行只重新执行 run 及其后续命令。存在未完成标记时，先核对服务和结果完整性。按题重采样区间、开发消融和固定轨迹诊断分别报告。仅公开汇总和逐次指标，不发布题目正文、模型权重或生成轨迹。
+
+
+## 第一阶段历史记录（离线回放）
 
 ## A. 当前机器信息（用户实测，2026-11-10）
 

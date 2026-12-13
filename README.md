@@ -2,16 +2,16 @@
 
 AdaPrune 用 **Qwen3-8B** 和 **vLLM** 并行探索 32 条解题路径，在生成过程中实时筛选并取消落选请求，最终保留 8 条路径参与投票。整个过程无需额外训练。
 
-[AIMO 基准成绩](#results) · [Qwen3-8B 实现](#method) · [快速开始](#start) · [运行评测](#run)
+[AIMO 策略对比](#results) · [Qwen3-8B 实现](#method) · [快速开始](#start) · [运行评测](#run)
 
 ## 框架设计
 
 ![AdaPrune 框架设计。并行生成 32 条路径，时序熵初筛保留 16 条，沙箱验证后保留 8 条，按平均熵的倒数加权投票。](docs/adaprune-pipeline.png)
 
 <a id="results"></a>
-## AIMO 基准成绩
+## AIMO 策略对比
 
-在原海报的 AIMO 评测中，**动态剪枝答对 38–40 题**，最高成绩比静态策略中表现最好的 Best-of-16 多 1 题。
+采用有状态沙箱验证和熵加权投票的动态剪枝方案答对 **38–40 题**，最高成绩比 Best-of-16 多 1 题。
 
 | 策略 | 并发路径数 | 答对题数 |
 |---|:---:|---:|
@@ -19,8 +19,6 @@ AdaPrune 用 **Qwen3-8B** 和 **vLLM** 并行探索 32 条解题路径，在生�
 | Best-of-16 | 16 | 37–39 |
 | Best-of-32 | 32 | 34–37 |
 | **动态剪枝** | **32 → 16 → 8** | **38–40** |
-
-来源　Weihang Ding，*Is Dynamic Pruning More Effective than Best-of-N in LLM Mathematical Reasoning?*，2026 年 6 月课程海报，表 1。
 
 <a id="method"></a>
 ## Qwen3-8B 实现
